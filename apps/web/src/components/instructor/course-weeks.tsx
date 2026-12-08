@@ -233,7 +233,7 @@ function SetupCard({ courseId, enrolled }: { courseId: string; enrolled: number 
   return (
     <section className="card setup-card" aria-labelledby="setup-title">
       <h2 id="setup-title">Set up your first week</h2>
-      <p className="muted">Start with the slides and Synapse does the drafting.</p>
+      <p className="muted">Start with the slides and EduCatalyst does the drafting.</p>
       <ol className="setup-steps">
         <li>
           <span className="setup-number" aria-hidden>1</span>

@@ -14,16 +14,16 @@
     {
      "title": "Students may be reversing self-attention and cross-attention when \u201cacross\u201d is used informally.",
      "question_ids": [
-      "f2e2b950611c599d91890dfde00d47ee",
-      "65e19c7de0255ef881d51a8943879e8b"
+      "87b24d5a504f51c3be0a19761525cb12",
+      "65ebc58067f559f0a39e0ca384b50850"
      ],
      "wrong_options": [
       {
-       "question_id": "f2e2b950611c599d91890dfde00d47ee",
+       "question_id": "87b24d5a504f51c3be0a19761525cb12",
        "option_index": 0
       },
       {
-       "question_id": "65e19c7de0255ef881d51a8943879e8b",
+       "question_id": "65ebc58067f559f0a39e0ca384b50850",
        "option_index": 0
       }
      ],
@@ -43,11 +43,11 @@
     {
      "title": "Top-P sampling may be being conflated with top-K sampling.",
      "question_ids": [
-      "72c8c2b09d895d428def629f35c97455"
+      "fcab316a8ce75d38b6a24fd436f530be"
      ],
      "wrong_options": [
       {
-       "question_id": "72c8c2b09d895d428def629f35c97455",
+       "question_id": "fcab316a8ce75d38b6a24fd436f530be",
        "option_index": 0
       }
      ],
@@ -65,11 +65,11 @@
     {
      "title": "Some students may be swapping the roles of keys and values in attention.",
      "question_ids": [
-      "e03fdd71b2f75ab08d8bf12fe5123ace"
+      "d94f4a8b3d945c19b75d9fdcaae1a8d9"
      ],
      "wrong_options": [
       {
-       "question_id": "e03fdd71b2f75ab08d8bf12fe5123ace",
+       "question_id": "d94f4a8b3d945c19b75d9fdcaae1a8d9",
        "option_index": 1
       }
      ],
@@ -95,19 +95,19 @@
     {
      "title": "Masked self-attention was the main point of difficulty.",
      "question_ids": [
-      "2a253783a7bd52b191d9eac1a123cc22"
+      "3837078b86ef5e6991eef1b9448a9b2c"
      ],
      "wrong_options": [
       {
-       "question_id": "2a253783a7bd52b191d9eac1a123cc22",
+       "question_id": "3837078b86ef5e6991eef1b9448a9b2c",
        "option_index": 0
       },
       {
-       "question_id": "2a253783a7bd52b191d9eac1a123cc22",
+       "question_id": "3837078b86ef5e6991eef1b9448a9b2c",
        "option_index": 1
       },
       {
-       "question_id": "2a253783a7bd52b191d9eac1a123cc22",
+       "question_id": "3837078b86ef5e6991eef1b9448a9b2c",
        "option_index": 3
       }
      ],
@@ -125,11 +125,11 @@
     {
      "title": "Some students may have reversed the decoder and encoder roles in cross-attention.",
      "question_ids": [
-      "a42ce2acfbca5a9c8105af480133f921"
+      "60fe5819e6395aacba08fabc6983d890"
      ],
      "wrong_options": [
       {
-       "question_id": "a42ce2acfbca5a9c8105af480133f921",
+       "question_id": "60fe5819e6395aacba08fabc6983d890",
        "option_index": 0
       }
      ],

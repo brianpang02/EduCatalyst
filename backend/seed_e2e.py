@@ -10,14 +10,14 @@ no OpenAI key: documents, chunks, drafts and reviews are written straight to the
 made-up embedding vectors of the right size. Running it again removes what it added and adds it
 again, so it is safe to repeat.
 
-What it adds, all for instructor@synapse.local:
+What it adds, all for instructor@educatalyst.local:
 - IS4401: lecture files for weeks 1 to 7 (two in week 6), a tutorial, a reading, a syllabus, a
   rubric and an "other" file; week 8 lecture still processing; week 9 one lecture needing review
   and one failed. Week 6 gets a closed checkpoint beside the live one, week 7 a draft to review.
   Week 3 gets personal reviews, week 4's class report is out of date, week 5 has none.
   Schedules: week 7 completed, week 8 scheduled, week 9 failed.
 - IS3221 with one ready lecture in week 1 and no checkpoint, and IS4250, a brand-new empty course.
-- e2e.outsider@demo.synapse.local, enrolled in IS3221 only, never in IS4401.
+- e2e.outsider@demo.educatalyst.local, enrolled in IS3221 only, never in IS4401.
 Fixed share and enrolment tokens below let tests open checkpoints and enrolment links directly.
 """
 import hashlib
@@ -45,10 +45,10 @@ OUTSIDER_MATRIC = "A0300001E"
 NO_WEEK6_NAME = "Zoe Quek"        # enrolled in IS4401, answers nothing in week 6
 ANSWERED_LIVE_NAME = "Benjamin Tan"  # has already answered the live week 6 checkpoint
 REVIEW_NAME = "Aisha Rahman"      # has a week 3 personal review with findings
-IS3221 = {"id": uuid5(NAMESPACE_URL, "synapse-e2e/course/IS3221").hex, "code": "IS3221",
+IS3221 = {"id": uuid5(NAMESPACE_URL, "educatalyst-e2e/course/IS3221").hex, "code": "IS3221",
           "name": "Enterprise Systems Analytics", "color": "gold",
           "description": "How enterprise systems capture business data, and how to analyse it."}
-IS4250 = {"id": uuid5(NAMESPACE_URL, "synapse-e2e/course/IS4250").hex, "code": "IS4250",
+IS4250 = {"id": uuid5(NAMESPACE_URL, "educatalyst-e2e/course/IS4250").hex, "code": "IS4250",
           "name": "Healthcare Analytics", "color": "rose", "description": ""}
 
 
@@ -66,7 +66,7 @@ def share_token(week: int, position: int) -> str:
 
 
 def hex_id(*parts) -> str:
-    return uuid5(NAMESPACE_URL, "synapse-e2e/" + "/".join(str(part) for part in parts)).hex
+    return uuid5(NAMESPACE_URL, "educatalyst-e2e/" + "/".join(str(part) for part in parts)).hex
 
 
 def fake_embedding(seed: str) -> str:
@@ -204,7 +204,7 @@ def original_bytes(filename: str, pages, size: int) -> bytes:
         if not pages:
             return b"  \n"
         return "\n\n".join(text for _, text, *_ in pages).encode()
-    header = f"%PDF-1.4\n% Synapse end-to-end sample: {filename}\n".encode()
+    header = f"%PDF-1.4\n% EduCatalyst end-to-end sample: {filename}\n".encode()
     return header + b"0" * max(0, size - len(header))
 
 

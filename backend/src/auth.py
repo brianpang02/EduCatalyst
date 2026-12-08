@@ -22,7 +22,7 @@ class Role:
 
 
 STUDENT = Role(
-    cookie="synapse_student_session",
+    cookie="educatalyst_student_session",
     users="students",
     sessions="student_sessions",
     user_column="student_id",
@@ -30,7 +30,7 @@ STUDENT = Role(
     login_message="Student login required.",
 )
 INSTRUCTOR = Role(
-    cookie="synapse_instructor_session",
+    cookie="educatalyst_instructor_session",
     users="instructors",
     sessions="instructor_sessions",
     user_column="instructor_id",

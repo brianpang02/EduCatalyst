@@ -14,8 +14,8 @@ import "../styles/public.css";
 import { ToastProvider } from "@/components/ui/toast";
 
 export const metadata: Metadata = {
-  title: { default: "Synapse", template: "%s | Synapse" },
-  description: "Synapse course checkpoints",
+  title: { default: "EduCatalyst", template: "%s | EduCatalyst" },
+  description: "EduCatalyst course checkpoints",
 };
 
 export const viewport: Viewport = {

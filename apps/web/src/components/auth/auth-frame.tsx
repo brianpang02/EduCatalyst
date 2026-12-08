@@ -18,7 +18,7 @@ export function AuthFrame({ portal, children }: { portal: Portal; children: Reac
           <h2>Close the gap after every lecture.</h2>
           <p>{portal.panelText}</p>
         </div>
-        <p className="auth-panel-footer">Synapse © 2026</p>
+        <p className="auth-panel-footer">EduCatalyst © 2026</p>
       </aside>
       <section className="auth-main">
         <div className="auth-form-wrap">{children}</div>

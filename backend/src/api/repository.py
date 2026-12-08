@@ -3,7 +3,6 @@ from uuid import uuid4
 from fastapi import HTTPException
 from psycopg import sql
 
-from backend.src import class_insights
 from backend.src.api.schemas import CourseCreate, CourseUpdate
 from backend.src.store import Store
 
@@ -167,8 +166,6 @@ def delete_enrolment(store: Store, course_id: str, student_id: str) -> None:
         ).fetchone()
         if row is None:
             raise HTTPException(404, "Student enrolment not found.")
-        # Results only count enrolled students, so every report in the course may now be off.
-        class_insights.mark_course_stale(store, course_id)
 
 
 def get_document(store: Store, course_id: str, document_id: str) -> dict:

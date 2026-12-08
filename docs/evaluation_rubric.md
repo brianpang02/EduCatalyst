@@ -114,7 +114,7 @@ For the documentation, report:
 
 ## What this can honestly claim
 
-"Synapse shows instructors which questions and wrong options students struggled with, and proposes
+"EduCatalyst shows instructors which questions and wrong options students struggled with, and proposes
 checked and reviewable reasons why."
 
 It can't claim to identify what students believe, or to improve learning. Question creation uses the

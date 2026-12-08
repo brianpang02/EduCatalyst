@@ -217,7 +217,7 @@ export function InstructorShell({ children }: { children: React.ReactNode }) {
               })}
             </ol>
           </nav>
-          <button type="button" className="icon-button" aria-label="How Synapse works" title="How Synapse works" onClick={() => setHelp(true)}>
+          <button type="button" className="icon-button" aria-label="How EduCatalyst works" title="How EduCatalyst works" onClick={() => setHelp(true)}>
             <CircleHelp size={19} />
           </button>
         </header>
@@ -233,14 +233,14 @@ export function InstructorShell({ children }: { children: React.ReactNode }) {
 // The weekly loop in five steps, for a first-time instructor.
 function HelpDialog({ onClose }: { onClose: () => void }) {
   const steps: [string, string][] = [
-    ["Upload the lecture", "Add the week’s slides under Materials. Synapse reads them so questions can quote them."],
+    ["Upload the lecture", "Add the week’s slides under Materials. EduCatalyst reads them so questions can quote them."],
     ["Draft questions", "AI drafts choose-one and choose-all questions, with the misconception behind each wrong answer. Two AI checkers and a referee check every question against the slides."],
     ["Review and publish", "Leave out any question you don’t want. Left-out questions are removed when you publish."],
     ["Share the QR", "Students scan it in class, answer on their phones and say how sure they are."],
     ["Close and create insights", "See results as they come in. When the week is done, create a class report and, if you like, personal reviews for students."],
   ];
   return (
-    <Dialog title="How Synapse works" eyebrow="Your weekly loop" onClose={onClose}>
+    <Dialog title="How EduCatalyst works" eyebrow="Your weekly loop" onClose={onClose}>
       <ol className="help-steps">
         {steps.map(([title, body], index) => (
           <li key={title}>

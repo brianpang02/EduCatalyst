@@ -19,7 +19,7 @@ export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   try {
     response = await fetch(path, { cache: "no-store", ...options });
   } catch {
-    throw new Error("Couldn't reach Synapse. Check your connection and try again.");
+    throw new Error("Couldn't reach EduCatalyst. Check your connection and try again.");
   }
   const payload = await response.json().catch(() => null);
   if (!response.ok) throw new Error(errorMessage(payload));
@@ -39,8 +39,8 @@ export function fileSize(size: number) {
 // site are allowed, so a crafted ?next= link cannot send users to another website.
 function returnPath(next: string | null, home: "/student" | "/instructor") {
   try {
-    const url = new URL(next || home, "http://synapse.invalid");
-    if (url.origin === "http://synapse.invalid" && new RegExp(`^${home}(/|$)`).test(url.pathname))
+    const url = new URL(next || home, "http://educatalyst.invalid");
+    if (url.origin === "http://educatalyst.invalid" && new RegExp(`^${home}(/|$)`).test(url.pathname))
       return url.pathname + url.search + url.hash;
   } catch {}
   return home;

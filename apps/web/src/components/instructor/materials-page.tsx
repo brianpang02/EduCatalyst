@@ -200,7 +200,7 @@ export function MaterialsPage({ courseId }: { courseId: string }) {
         <EmptyState
           icon={<FolderOpen size={28} strokeWidth={1.5} />}
           title="No materials yet"
-          body="Upload each week's lecture slides and give them their week. Synapse drafts that week's checkpoint questions from them."
+          body="Upload each week's lecture slides and give them their week. EduCatalyst drafts that week's checkpoint questions from them."
           action={
             <button className="button primary" onClick={() => openUpload()}>
               <Upload size={17} aria-hidden />

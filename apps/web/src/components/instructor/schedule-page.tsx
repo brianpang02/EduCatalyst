@@ -85,7 +85,7 @@ export function SchedulePage({ courseId }: { courseId: string }) {
             <EmptyState
               icon={<CalendarClock size={28} strokeWidth={1.5} />}
               title="Nothing scheduled"
-              body="Choose a time each week, such as the morning after your lecture, and Synapse drafts that week's checkpoint from its lecture materials."
+              body="Choose a time each week, such as the morning after your lecture, and EduCatalyst drafts that week's checkpoint from its lecture materials."
               action={
                 <button className="button primary" onClick={openDialog}>
                   Schedule drafts

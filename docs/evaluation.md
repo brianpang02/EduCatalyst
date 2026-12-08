@@ -1,6 +1,6 @@
 # How the question-drafting design was chosen
 
-Synapse's value rests on one promise: every wrong option in a quiz exists to catch a named student
+EduCatalyst's value rests on one promise: every wrong option in a quiz exists to catch a named student
 misconception, so a wrong answer tells the instructor something. This document records how we
 tested which way of generating drafts keeps that promise best, and why the current design
 (`backend/src/drafting.py`) is what it is. The rubric used throughout is in

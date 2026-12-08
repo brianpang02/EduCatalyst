@@ -1,13 +1,10 @@
 import logging
 from contextlib import asynccontextmanager
-from threading import Event, Thread
 
 import psycopg
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from starlette.concurrency import run_in_threadpool
 
-from backend.src import scheduler
 from backend.src.api import instructor, student
 from backend.src.api.dependencies import Database
 from backend.src.store import Store
@@ -19,17 +16,10 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     store = Store()
     store.close()
-    stop = Event()
-    worker = Thread(target=scheduler.run, args=(stop,), daemon=True)
-    worker.start()
-    try:
-        yield
-    finally:
-        stop.set()
-        await run_in_threadpool(worker.join)
+    yield
 
 
-app = FastAPI(title="Synapse API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="EduCatalyst API", version="0.1.0", lifespan=lifespan)
 
 
 @app.exception_handler(psycopg.Error)
@@ -55,22 +45,15 @@ async def database_error(request: Request, exc: psycopg.Error):
                 status_code=409,
                 content={"detail": "You are already enrolled in this course."},
             )
-        if constraint == "question_responses_student_set_unique":
-            return JSONResponse(
-                status_code=409,
-                content={"detail": "You have already submitted this checkpoint."},
-            )
         return JSONResponse(
             status_code=409,
-            content={
-                "detail": "A course with this code already exists in this term.",
-            },
+            content={"detail": "A record with these details already exists."},
         )
     logger.exception("Database request failed", exc_info=exc)
     return JSONResponse(
         status_code=503,
         content={
-            "detail": "Synapse is unavailable right now. Try again in a moment.",
+            "detail": "EduCatalyst is unavailable right now. Try again in a moment.",
         },
     )
 

@@ -69,7 +69,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
     });
   } catch {
     return Response.json(
-      { detail: "Couldn’t reach Synapse. Try again shortly." },
+      { detail: "Couldn’t reach EduCatalyst. Try again shortly." },
       { status: 503 },
     );
   }

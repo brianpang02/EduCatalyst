@@ -1,7 +1,7 @@
 // In-progress answers are kept on this device, per student and checkpoint, so a refresh or a
 // dropped connection loses nothing (F-2). They are removed once the answers are sent, when the
 // checkpoint can no longer be answered here, and when the student logs out.
-export const draftKey = (studentId: string, token: string) => `synapse.checkpoint.${studentId}.${token}`;
+export const draftKey = (studentId: string, token: string) => `educatalyst.checkpoint.${studentId}.${token}`;
 
 export function writeDraft(key: string, value: { answers: Record<string, unknown>; step: number } | null) {
   try {
@@ -17,7 +17,7 @@ export function writeDraft(key: string, value: { answers: Record<string, unknown
 export function clearSavedCheckpoints() {
   try {
     Object.keys(window.localStorage)
-      .filter((key) => key.startsWith("synapse.checkpoint."))
+      .filter((key) => key.startsWith("educatalyst.checkpoint."))
       .forEach((key) => window.localStorage.removeItem(key));
   } catch {
     // Storage may be blocked; there is nothing to clear then.

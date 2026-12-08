@@ -11,7 +11,7 @@ export const portals = {
     loginTitle: "Student sign in",
     loginHelp: "Sign in to see your courses and answer checkpoints.",
     identifierLabel: "Student ID or email",
-    registerPrompt: "New to Synapse?",
+    registerPrompt: "New to EduCatalyst?",
     registerTitle: "Create your student account",
     registerHelp: "Register once to enrol in courses and answer checkpoints.",
     otherPortal: { prompt: "Teaching a course?", label: "Instructor sign in", href: "/instructor/login" },

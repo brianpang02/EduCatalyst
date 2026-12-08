@@ -14,7 +14,7 @@ export function LogoMark({ size = 32, title }: { size?: number; title?: string }
   );
 }
 
-// The mark with the "Synapse" wordmark. `size` is the mark's height in pixels.
+// The mark with the "EduCatalyst" wordmark. `size` is the mark's height in pixels.
 // With `href`, the logo is a link (the home page of the current portal).
 export function Logo({ size = 32, wordmark = true, href, className = "" }: {
   size?: number;
@@ -24,13 +24,13 @@ export function Logo({ size = 32, wordmark = true, href, className = "" }: {
 }) {
   const content = (
     <>
-      <LogoMark size={size} title={wordmark ? undefined : "Synapse"} />
-      {wordmark && <span style={{ fontSize: Math.round(size * 0.66) }}>Synapse</span>}
+      <LogoMark size={size} title={wordmark ? undefined : "EduCatalyst"} />
+      {wordmark && <span style={{ fontSize: Math.round(size * 0.66) }}>EduCatalyst</span>}
     </>
   );
   if (href) {
     return (
-      <Link href={href} className={`logo ${className}`} aria-label={wordmark ? undefined : "Synapse home"}>
+      <Link href={href} className={`logo ${className}`} aria-label={wordmark ? undefined : "EduCatalyst home"}>
         {content}
       </Link>
     );

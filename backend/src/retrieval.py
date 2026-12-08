@@ -5,9 +5,9 @@ from backend.src.store import Store
 
 
 def retrieve_sources(
-    store: Store, client: OpenAI, course_id: str, week: int, queries: list[str]
+    store: Store, client: OpenAI, course_id: str, lecture_id: str, queries: list[str]
 ) -> dict[str, dict]:
-    """Find up to three lecture chunks per query, capped at twenty distinct chunks."""
+    """Find up to three chunks per query in this lecture's linked materials, twenty in total."""
     queries = list(dict.fromkeys(query.strip() for query in queries if query.strip()))
     if not queries:
         return {}
@@ -16,14 +16,15 @@ def retrieve_sources(
         matches.append(
             store.connection.execute(
                 """SELECT ch.id, ch.text, ch.sources, r.id AS run_id, r.filename
-               FROM chunks ch JOIN runs r ON r.id = ch.run_id
-               JOIN documents d ON d.id = r.document_id AND d.active_run_id = r.id
-               WHERE d.course = %s AND r.status = 'extracted'
-                 AND r.metadata->>'week' = %s AND r.metadata->>'kind' = 'lecture'
-                 AND ch.embedding_model = %s
-               ORDER BY ch.embedding <=> %s::public.vector, ch.id
-               LIMIT 3""",
-                (course_id, str(week), EMBEDDING_MODEL, str(vector)),
+                   FROM lecture_materials lm
+                   JOIN documents d ON d.id = lm.document_id AND d.course = lm.course_id
+                   JOIN runs r ON r.id = d.active_run_id AND r.document_id = d.id
+                   JOIN chunks ch ON ch.run_id = r.id
+                   WHERE lm.course_id = %s AND lm.lecture_id = %s
+                     AND r.status = 'extracted' AND ch.embedding_model = %s
+                   ORDER BY ch.embedding <=> %s::public.vector, ch.id
+                   LIMIT 3""",
+                (course_id, lecture_id, EMBEDDING_MODEL, str(vector)),
             ).fetchall()
         )
     rows = {}

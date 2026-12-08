@@ -7,7 +7,7 @@ Run from the repository root, with the database running:
 
 This needs no OpenAI key and spends no credits. It only touches the sample course and its sample
 students, so running it again resets the sample course and leaves everything else alone. Log in as
-instructor@synapse.local with the password synapse.
+instructor@educatalyst.local with the password educatalyst.
 
 Students, answers and notes are made up. Questions are written from the IS4401 slides. The saved
 reports in seed_sample_reports.json are real AI output for this data. To remake them, which spends
@@ -30,10 +30,10 @@ from backend.src.store import Store
 COURSE_CODE = "IS4401"
 COURSE_NAME = "Generative AI and Business Applications"
 COURSE_TERM = "AY2026/27 / Semester 1"
-DESCRIPTION = "Sample data for demonstrating Synapse. Students, answers and notes are made up."
-INSTRUCTOR_EMAIL = "instructor@synapse.local"
+DESCRIPTION = "Sample data for demonstrating EduCatalyst. Students, answers and notes are made up."
+INSTRUCTOR_EMAIL = "instructor@educatalyst.local"
 STUDENT_PASSWORD = "password123"
-STUDENT_DOMAIN = "demo.synapse.local"
+STUDENT_DOMAIN = "demo.educatalyst.local"
 REPORTS_FILE = Path(__file__).with_name("seed_sample_reports.json")
 REPORT_WEEKS = (1, 2, 3)
 
@@ -580,7 +580,7 @@ def load(store: Store) -> str:
         instructor = store.connection.execute(
             "INSERT INTO instructors (id, name, email, password_hash) "
             "VALUES (%s, 'Default instructor', %s, %s) RETURNING id",
-            (uuid4().hex, INSTRUCTOR_EMAIL, auth.hash_password("synapse")),
+            (uuid4().hex, INSTRUCTOR_EMAIL, auth.hash_password("educatalyst")),
         ).fetchone()
     # A course's code and term must be unique, so sit beside a real IS4401 course if there is one.
     term = COURSE_TERM
@@ -602,7 +602,7 @@ def load(store: Store) -> str:
     students, abilities = [], {}
     for name in NAMES:
         # Fixed ids keep note order the same on every load, so saved reports cite the right notes.
-        student = uuid5(NAMESPACE_URL, f"synapse-seed/student/{name}").hex
+        student = uuid5(NAMESPACE_URL, f"educatalyst-seed/student/{name}").hex
         students.append(student)
         abilities[student] = rng.betavariate(5, 2)
         email = f"{name.lower().replace(' ', '.')}@{STUDENT_DOMAIN}"
@@ -620,7 +620,7 @@ def load(store: Store) -> str:
     for position, (week, difficulty, status, questions, sources, turnout, notes) in enumerate(CHECKPOINTS):
         items = []
         for question in questions:
-            question["id"] = uuid5(NAMESPACE_URL, f"synapse-seed/{week}/{question['concept']}").hex
+            question["id"] = uuid5(NAMESPACE_URL, f"educatalyst-seed/{week}/{question['concept']}").hex
             items.append({
                 "id": question["id"], "concept": question["concept"], "type": question["kind"],
                 "prompt": question["prompt"], "options": question["options"],
@@ -631,7 +631,7 @@ def load(store: Store) -> str:
         respondents = sorted(students, key=lambda s: abilities[s] + rng.gauss(0, 0.35), reverse=True)[:turnout]
         answers = build_answers(rng, questions, respondents, abilities, notes)
         created = now - timedelta(weeks=6 - week) + timedelta(hours=position)
-        set_id = uuid5(NAMESPACE_URL, f"synapse-seed/set/{week}/{difficulty}/{position}").hex
+        set_id = uuid5(NAMESPACE_URL, f"educatalyst-seed/set/{week}/{difficulty}/{position}").hex
         store.connection.execute(
             """INSERT INTO question_sets (id, course_id, week, difficulty, format, status, model,
                    questions, sources, source_count, share_token, created_at)
@@ -701,7 +701,7 @@ def main() -> None:
                 save_report(store, course, int(week), entry["report"], entry["model"])
             print(f"Added the {COURSE_CODE} sample course. Weeks with a report: "
                   f"{sorted(int(week) for week in saved)}.")
-            print(f"Log in as {INSTRUCTOR_EMAIL} with the password synapse.")
+            print(f"Log in as {INSTRUCTOR_EMAIL} with the password educatalyst.")
             rows = store.connection.execute(
                 """SELECT status, numbers, report FROM class_insights WHERE course_id = %s ORDER BY week""",
                 (course,),

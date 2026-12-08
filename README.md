@@ -1,6 +1,6 @@
-# Synapse
+# EduCatalyst
 
-Synapse turns each week's lecture into a short checkpoint. Instructors upload teaching
+EduCatalyst turns each week's lecture into a short checkpoint. Instructors upload teaching
 materials, review AI-drafted MCQ/MRQ questions, publish them, and share a link or QR code.
 Students answer on their phones with a confidence level and optional notes. Instructors then
 see the results and can create a class report, and students can get a personal review of
@@ -109,8 +109,8 @@ should return `{"status":"ok"}`.
 
 | Portal | Sample login | Password |
 |---|---|---|
-| [Instructor](http://127.0.0.1:3000/instructor/login) | `instructor@synapse.local` | `synapse` |
-| [Student](http://127.0.0.1:3000/login) | `aisha.rahman@demo.synapse.local` | `password123` |
+| [Instructor](http://127.0.0.1:3000/instructor/login) | `instructor@educatalyst.local` | `educatalyst` |
+| [Student](http://127.0.0.1:3000/login) | `aisha.rahman@demo.educatalyst.local` | `password123` |
 
 **Without an OpenAI key:** open the sample course, inspect closed checkpoints and
 results in Weeks 1–5, and read the saved class reports in Weeks 1–3. Sign in as a
@@ -173,15 +173,21 @@ If you do not need pgAdmin, use `docker compose up -d db`. The default pgAdmin p
 mapping listens on all host interfaces; keep it off untrusted networks.
 
 The included database listens on `127.0.0.1:5434` and persists data in the
-`synapse_postgres_data` Docker volume. The root `.env` contains its connection URL:
+`educatalyst_postgres_data` Docker volume. The root `.env` contains its connection URL:
 
 ```dotenv
-DATABASE_URL=postgresql://synapse:synapse@127.0.0.1:5434/synapse
+DATABASE_URL=postgresql://educatalyst:educatalyst@127.0.0.1:5434/educatalyst
 ```
 
-The development database, login role, and password are all `synapse`. These
+The development database, login role, and password are all `educatalyst`. These
 credentials are for local development. Docker Compose uses the project name
-`synapse` to keep its containers and volume separate from other local projects.
+`educatalyst` to keep its containers and volume separate from other local projects.
+If you are moving from an earlier project name, Compose creates a fresh volume on
+first start. To keep using your existing database, start it with its original
+Compose settings and point `DATABASE_URL` at it with its existing credentials.
+An existing sample course keeps its original logins. Use a fresh database for
+the EduCatalyst sample seed. Submit any unfinished checkpoints in the previous
+app before switching, since each app keeps its own browser drafts and sessions.
 
 The database image is `pgvector/pgvector:pg17-trixie`. When upgrading an existing
 `postgres:17` setup, back up the database, then run `docker compose up -d db`.
@@ -204,21 +210,21 @@ Open [pgAdmin](http://127.0.0.1:5051) and sign in with:
 - Email: `admin@example.com`
 - Password: `admin`
 
-Right-click **Servers**, select **Register > Server**, and enter `Synapse` as the
+Right-click **Servers**, select **Register > Server**, and enter `EduCatalyst` as the
 name under **General**. Under **Connection**, use:
 
 | Field | Value |
 |---|---|
 | Host name/address | `db` |
 | Port | `5432` |
-| Maintenance database | `synapse` |
-| Username | `synapse` |
-| Password | `synapse` |
+| Maintenance database | `educatalyst` |
+| Username | `educatalyst` |
+| Password | `educatalyst` |
 
 Select **Save**. pgAdmin connects through Docker using `db:5432`; applications
 running on your computer connect through `127.0.0.1:5434`.
 
-After the backend first starts, expand **Synapse > Databases > synapse > Schemas >
+After the backend first starts, expand **EduCatalyst > Databases > educatalyst > Schemas >
 public > Tables** to see `courses`, `students`, `student_enrolments`,
 `student_sessions`, `documents`, `runs`, and `chunks`.
 They all use the same database connection registered above.
@@ -336,8 +342,8 @@ their email address. Each instructor sees and manages only the courses they crea
 Different instructors can use the same course code and term for separate courses.
 The same instructor cannot create a duplicate code and term.
 Courses with no instructor, such as courses created before instructor accounts existed,
-are given to a default development instructor: log in as `instructor@synapse.local`
-with the password `synapse` to reach them.
+are given to a default development instructor: log in as `instructor@educatalyst.local`
+with the password `educatalyst` to reach them.
 
 The home page shows your courses as cards. Search, a term filter, sorting and a grid or
 list view appear once you have more than six courses.
@@ -472,7 +478,7 @@ Embedding API usage is additional to extraction usage. If embedding or storage
 fails, the run is Failed, no partial chunks are committed, and the previous active
 revision remains intact. Review-needed extractions are not embedded.
 
-pgvector is an extension of the **same `synapse` database**, not a separate database.
+pgvector is an extension of the **same `educatalyst` database**, not a separate database.
 PostgreSQL stores the vector alongside the chunk text and its references:
 
 ```text
@@ -717,8 +723,8 @@ needs no OpenAI key and spends no credits:
 uv run --no-sync --env-file .env python -m backend.seed_sample
 ```
 
-Log in as `instructor@synapse.local` with the password `synapse`. Sample students log in with
-their email, such as `aisha.rahman@demo.synapse.local`, and the password `password123`.
+Log in as `instructor@educatalyst.local` with the password `educatalyst`. Sample students log in with
+their email, such as `aisha.rahman@demo.educatalyst.local`, and the password `password123`.
 
 To see it, start the app and open `http://127.0.0.1:3000/instructor/login`, then open IS4401.
 Weeks 1 to 5 are closed with answers, Week 6 is live, and Weeks 1 to 3 have class reports.

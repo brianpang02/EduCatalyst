@@ -7,15 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 
-from backend.src import (
-    auth,
-    class_insights,
-    insights,
-    option_analysis,
-    questions,
-    results,
-    scheduler,
-)
+from backend.src import auth
 from backend.src.api import repository
 from backend.src.api.dependencies import Database
 from backend.src.api.schemas import (
@@ -94,131 +86,6 @@ def current_instructor(instructor: Instructor):
     return {key: instructor[key] for key in ("name", "email")}
 
 
-@course_router.get("/question-sets")
-def question_sets(course_id: str, store: Database):
-    return questions.list_sets(store, course_id)
-
-
-@course_router.post("/question-sets", status_code=201)
-def generate_questions(course_id: str, settings: questions.GenerateRequest, store: Database):
-    return questions.generate(store, course_id, settings)
-
-
-@course_router.get("/reinforcement-weeks")
-def reinforcement_weeks(
-    course_id: str, store: Database, week: int = Query(1, ge=1, le=52)
-):
-    return questions.reinforcement_weeks(store, course_id, week)
-
-
-@course_router.get("/question-sets/{set_id}")
-def question_set(course_id: str, set_id: str, store: Database):
-    return questions.get_set(store, course_id, set_id)
-
-
-@course_router.get("/question-sets/{set_id}/results")
-def question_set_results(course_id: str, set_id: str, store: Database):
-    return results.checkpoint_results(store, course_id, set_id)
-
-
-@course_router.delete("/question-sets/{set_id}", status_code=204)
-def delete_question_set(course_id: str, set_id: str, store: Database):
-    questions.delete_set(store, course_id, set_id)
-    return Response(status_code=204)
-
-
-@course_router.post("/question-sets/{set_id}/publish")
-def publish_questions(
-    course_id: str, set_id: str, request: questions.PublishRequest, store: Database
-):
-    return questions.publish(store, course_id, set_id, request)
-
-
-@course_router.post("/question-sets/{set_id}/close")
-def close_questions(course_id: str, set_id: str, store: Database):
-    return questions.close_set(store, course_id, set_id)
-
-
-@course_router.post("/question-sets/{set_id}/reopen")
-def reopen_questions(course_id: str, set_id: str, store: Database):
-    return questions.reopen_set(store, course_id, set_id)
-
-
-@course_router.post("/question-sets/{set_id}/questions/{question_id}")
-def edit_question(
-    course_id: str,
-    set_id: str,
-    question_id: str,
-    edit: questions.QuestionEdit,
-    instructor: Instructor,
-    store: Database,
-):
-    return questions.edit_question(store, course_id, set_id, question_id, edit, instructor["id"])
-
-
-@course_router.post("/question-sets/{set_id}/questions/{question_id}/options/{option_index}/review")
-def review_option(
-    course_id: str,
-    set_id: str,
-    question_id: str,
-    option_index: int,
-    request: option_analysis.ReviewRequest,
-    instructor: Instructor,
-    store: Database,
-):
-    return option_analysis.review(
-        store, course_id, set_id, question_id, option_index, request, instructor["id"]
-    )
-
-
-@course_router.post("/weeks/{week}/insights", status_code=202)
-def generate_insights(
-    course_id: str, week: int, request: insights.GenerateRequest, store: Database
-):
-    return insights.start(store, course_id, week, request)
-
-
-@course_router.get("/weeks/{week}/insights/status")
-def insight_status(course_id: str, week: int, store: Database):
-    return insights.get_job(store, course_id, week)
-
-
-@course_router.get("/insights/status")
-def insight_statuses(course_id: str, store: Database):
-    return insights.get_statuses(store, course_id)
-
-
-@course_router.get("/history")
-def course_history(course_id: str, store: Database):
-    return class_insights.history(store, course_id)
-
-
-@course_router.get("/weeks/{week}/class-insights")
-def class_insight_report(course_id: str, week: int, store: Database):
-    return class_insights.get_report(store, course_id, week)
-
-
-@course_router.post("/weeks/{week}/class-insights/retry", status_code=202)
-def retry_class_insights(course_id: str, week: int, store: Database):
-    return class_insights.retry(store, course_id, week)
-
-
-@course_router.get("/quiz-schedules")
-def quiz_schedules(course_id: str, store: Database):
-    return scheduler.list_schedules(store, course_id)
-
-
-@course_router.post("/quiz-schedules", status_code=201)
-def schedule_quizzes(course_id: str, request: scheduler.ScheduleRequest, store: Database):
-    return scheduler.create(store, course_id, request)
-
-
-@course_router.delete("/quiz-schedules/{schedule_id}", status_code=204)
-def cancel_schedule(course_id: str, schedule_id: str, store: Database):
-    scheduler.cancel(store, course_id, schedule_id)
-    return Response(status_code=204)
-
-
 @courses_router.get("")
 def courses(instructor: Instructor, store: Database):
     return repository.list_courses(store, instructor["id"])
@@ -284,7 +151,7 @@ def process_document(store, course_id, content, filename, kind, week):
             store,
             content,
             filename,
-            Metadata(course_id, filename, PurePosixPath(filename).stem, kind, week),
+            Metadata(course_id, filename, PurePosixPath(filename).stem, kind, week=week),
             Options(),
         )
 
@@ -295,8 +162,8 @@ async def add_document(
     request: Request,
     store: Database,
     filename: Annotated[str, Query(min_length=1, max_length=255)],
+    week: Annotated[int, Query(ge=1, le=52)],
     kind: Literal["lecture", "tutorial", "reading", "syllabus", "rubric", "other"] = "lecture",
-    week: Annotated[int | None, Query(ge=1, le=52)] = None,
 ):
     await run_in_threadpool(repository.get_course, store, course_id)
     if "/" in filename or "\\" in filename or any(ord(char) < 32 for char in filename):

@@ -56,7 +56,7 @@ export default function Home() {
         </ol>
       </section>
 
-      <footer className="landing-footer">Synapse © 2026</footer>
+      <footer className="landing-footer">EduCatalyst © 2026</footer>
     </div>
   );
 }

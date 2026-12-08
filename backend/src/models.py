@@ -10,12 +10,12 @@ class Metadata:
     key: str
     title: str
     kind: str = "other"
-    week: int | None = None
+    week: int = field(kw_only=True)
 
     def __post_init__(self):
         if not all(value.strip() for value in (self.course, self.key, self.title, self.kind)):
             raise ValueError("Course, key, title, and kind must not be empty.")
-        if self.week is not None and self.week < 1:
+        if self.week < 1:
             raise ValueError("Week must be a positive integer.")
 
 

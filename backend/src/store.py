@@ -3,6 +3,250 @@ import os
 import psycopg
 from psycopg.rows import dict_row
 
+SCHEMA_SQL = r"""
+CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
+
+CREATE TABLE IF NOT EXISTS courses (
+    id TEXT PRIMARY KEY,
+    code TEXT NOT NULL,
+    name TEXT NOT NULL,
+    term TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    color TEXT NOT NULL DEFAULT 'green',
+    enrolment_token TEXT NOT NULL UNIQUE DEFAULT replace(gen_random_uuid()::text, '-', ''),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS students (
+    id TEXT PRIMARY KEY,
+    student_id TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS students_email_lower_idx ON students (lower(email));
+
+CREATE TABLE IF NOT EXISTS instructors (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS instructors_email_lower_idx ON instructors (lower(email));
+
+CREATE TABLE IF NOT EXISTS course_instructors (
+    course_id TEXT NOT NULL REFERENCES courses ON DELETE CASCADE,
+    instructor_id TEXT NOT NULL REFERENCES instructors ON DELETE CASCADE,
+    added_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (course_id, instructor_id)
+);
+CREATE INDEX IF NOT EXISTS course_instructors_instructor_idx ON course_instructors (instructor_id);
+
+CREATE TABLE IF NOT EXISTS student_enrolments (
+    student_id TEXT NOT NULL REFERENCES students ON DELETE CASCADE,
+    course_id TEXT NOT NULL REFERENCES courses ON DELETE CASCADE,
+    enrolled_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (student_id, course_id)
+);
+CREATE INDEX IF NOT EXISTS student_enrolments_course_idx ON student_enrolments (course_id);
+
+CREATE TABLE IF NOT EXISTS student_sessions (
+    id TEXT PRIMARY KEY,
+    student_id TEXT NOT NULL REFERENCES students ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS student_sessions_student_idx ON student_sessions (student_id);
+CREATE INDEX IF NOT EXISTS student_sessions_expiry_idx ON student_sessions (expires_at);
+
+CREATE TABLE IF NOT EXISTS instructor_sessions (
+    id TEXT PRIMARY KEY,
+    instructor_id TEXT NOT NULL REFERENCES instructors ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS instructor_sessions_instructor_idx
+    ON instructor_sessions (instructor_id);
+CREATE INDEX IF NOT EXISTS instructor_sessions_expiry_idx ON instructor_sessions (expires_at);
+
+-- The ingestion pipeline stores revisions and citations against a course document.
+CREATE TABLE IF NOT EXISTS documents (
+    id TEXT PRIMARY KEY,
+    course TEXT NOT NULL REFERENCES courses ON DELETE CASCADE,
+    source_key TEXT NOT NULL,
+    active_run_id TEXT,
+    UNIQUE (course, source_key),
+    UNIQUE (course, id)
+);
+CREATE TABLE IF NOT EXISTS runs (
+    id TEXT PRIMARY KEY,
+    document_id TEXT NOT NULL REFERENCES documents ON DELETE CASCADE,
+    revision INTEGER NOT NULL CHECK (revision > 0),
+    fingerprint TEXT NOT NULL,
+    status TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    metadata JSONB NOT NULL,
+    options JSONB NOT NULL,
+    sha256 TEXT NOT NULL,
+    filename TEXT NOT NULL,
+    error TEXT,
+    extraction JSONB,
+    original BYTEA NOT NULL,
+    UNIQUE (document_id, revision)
+);
+CREATE TABLE IF NOT EXISTS chunks (
+    id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL REFERENCES runs ON DELETE CASCADE,
+    ordinal INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    sources JSONB NOT NULL,
+    embedding_model TEXT NOT NULL,
+    embedding public.vector(1536) NOT NULL,
+    UNIQUE (run_id, ordinal)
+);
+
+CREATE TABLE IF NOT EXISTS lectures (
+    id TEXT PRIMARY KEY,
+    course_id TEXT NOT NULL REFERENCES courses ON DELETE CASCADE,
+    week INTEGER NOT NULL CHECK (week > 0),
+    title TEXT NOT NULL CHECK (title ~ '\S'),
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'open', 'closed')),
+    share_token TEXT NOT NULL UNIQUE DEFAULT replace(gen_random_uuid()::text, '-', ''),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (course_id, id)
+);
+CREATE INDEX IF NOT EXISTS lectures_course_week_idx ON lectures (course_id, week);
+
+-- A slide deck can support several lectures. Both ends must belong to the same course.
+CREATE TABLE IF NOT EXISTS lecture_materials (
+    course_id TEXT NOT NULL,
+    lecture_id TEXT NOT NULL,
+    document_id TEXT NOT NULL,
+    PRIMARY KEY (lecture_id, document_id),
+    FOREIGN KEY (course_id, lecture_id) REFERENCES lectures (course_id, id) ON DELETE CASCADE,
+    FOREIGN KEY (course_id, document_id) REFERENCES documents (course, id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS lecture_exercises (
+    id TEXT PRIMARY KEY,
+    course_id TEXT NOT NULL,
+    lecture_id TEXT NOT NULL,
+    position INTEGER NOT NULL CHECK (position > 0),
+    UNIQUE (lecture_id, position),
+    UNIQUE (course_id, id),
+    FOREIGN KEY (course_id, lecture_id) REFERENCES lectures (course_id, id) ON DELETE CASCADE
+);
+
+-- Add a revision when editing a released exercise, so a submission retains its original prompt,
+-- rubric and, for Explore and Discover, the visualisation and controls the student used.
+CREATE TABLE IF NOT EXISTS exercise_versions (
+    exercise_id TEXT NOT NULL REFERENCES lecture_exercises ON DELETE CASCADE,
+    version INTEGER NOT NULL CHECK (version > 0),
+    exercise_type TEXT NOT NULL
+        CHECK (exercise_type IN ('apply_and_defend', 'explore_and_discover')),
+    learning_objective TEXT NOT NULL CHECK (learning_objective ~ '\S'),
+    prompt TEXT NOT NULL CHECK (prompt ~ '\S'),
+    counterargument_prompt TEXT,
+    -- Renderer identifier, adjustable controls and any renderer-specific parameters.
+    visualisation_spec JSONB,
+    rubric JSONB NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(rubric) = 'array'),
+    source_references JSONB NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(source_references) = 'array'),
+    is_published BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (exercise_id, version),
+    UNIQUE (exercise_id, version, exercise_type),
+    CHECK (
+        (exercise_type = 'apply_and_defend' AND visualisation_spec IS NULL)
+        OR (exercise_type = 'explore_and_discover' AND counterargument_prompt IS NULL
+            AND visualisation_spec IS NOT NULL AND jsonb_typeof(visualisation_spec) = 'object'
+            AND visualisation_spec ?& ARRAY['renderer', 'controls']
+            AND jsonb_typeof(visualisation_spec->'renderer') = 'string'
+            AND (visualisation_spec->>'renderer') ~ '\S'
+            AND jsonb_typeof(visualisation_spec->'controls') = 'array'
+            AND visualisation_spec->'controls' <> '[]')
+    )
+);
+CREATE UNIQUE INDEX IF NOT EXISTS exercise_versions_published_idx
+    ON exercise_versions (exercise_id) WHERE is_published;
+
+CREATE TABLE IF NOT EXISTS exercise_submissions (
+    exercise_id TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    exercise_type TEXT NOT NULL,
+    course_id TEXT NOT NULL,
+    student_id TEXT NOT NULL,
+    recommendation TEXT,
+    justification TEXT,
+    counterargument_response TEXT,
+    -- Ordered snapshots of control values and their results.
+    exploration_steps JSONB,
+    discovery TEXT,
+    assessment JSONB CHECK (jsonb_typeof(assessment) = 'object'),
+    submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (exercise_id, student_id),
+    FOREIGN KEY (exercise_id, version, exercise_type)
+        REFERENCES exercise_versions (exercise_id, version, exercise_type) ON DELETE CASCADE,
+    FOREIGN KEY (course_id, exercise_id)
+        REFERENCES lecture_exercises (course_id, id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id, course_id) REFERENCES student_enrolments ON DELETE CASCADE,
+    CHECK (
+        (exercise_type = 'apply_and_defend'
+            AND recommendation IS NOT NULL AND recommendation ~ '\S'
+            AND justification IS NOT NULL AND justification ~ '\S'
+            AND exploration_steps IS NULL AND discovery IS NULL)
+        OR (exercise_type = 'explore_and_discover'
+            AND exploration_steps IS NOT NULL AND jsonb_typeof(exploration_steps) = 'array'
+            AND exploration_steps <> '[]' AND discovery IS NOT NULL AND discovery ~ '\S'
+            AND recommendation IS NULL AND justification IS NULL
+            AND counterargument_response IS NULL)
+    )
+);
+
+CREATE TABLE IF NOT EXISTS lecture_reflections (
+    lecture_id TEXT NOT NULL,
+    course_id TEXT NOT NULL,
+    student_id TEXT NOT NULL,
+    learned_text TEXT NOT NULL CHECK (learned_text ~ '\S'),
+    learned_word_count INTEGER GENERATED ALWAYS AS (regexp_count(learned_text, '\S+')) STORED,
+    -- Evaluates learned_text only. An absent assessment means it has not yet been reviewed.
+    quality_assessment JSONB CHECK (jsonb_typeof(quality_assessment) = 'object'),
+    unclear_points TEXT NOT NULL DEFAULT '',
+    submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (lecture_id, student_id),
+    FOREIGN KEY (course_id, lecture_id) REFERENCES lectures (course_id, id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id, course_id) REFERENCES student_enrolments ON DELETE CASCADE
+);
+
+-- Each finding can cite classroom evidence and retain its original wording after curation.
+CREATE TABLE IF NOT EXISTS instructor_insights (
+    id TEXT PRIMARY KEY,
+    lecture_id TEXT NOT NULL,
+    course_id TEXT NOT NULL,
+    suggested_text TEXT NOT NULL CHECK (suggested_text ~ '\S'),
+    evidence JSONB NOT NULL CHECK (jsonb_typeof(evidence) = 'array' AND evidence <> '[]'),
+    review_status TEXT NOT NULL DEFAULT 'suggested'
+        CHECK (review_status IN ('suggested', 'selected', 'dismissed')),
+    curated_text TEXT,
+    reviewed_by TEXT,
+    reviewed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    FOREIGN KEY (course_id, lecture_id) REFERENCES lectures (course_id, id) ON DELETE CASCADE,
+    FOREIGN KEY (course_id, reviewed_by) REFERENCES course_instructors (course_id, instructor_id)
+        ON DELETE SET NULL (reviewed_by),
+    CHECK (
+        (review_status = 'suggested' AND reviewed_at IS NULL AND reviewed_by IS NULL
+            AND curated_text IS NULL)
+        OR (review_status IN ('selected', 'dismissed') AND reviewed_at IS NOT NULL)
+    )
+);
+CREATE INDEX IF NOT EXISTS instructor_insights_lecture_idx
+    ON instructor_insights (lecture_id, review_status);
+"""
+
 
 class Store:
     run_columns = (
@@ -23,363 +267,7 @@ class Store:
         try:
             with self.connection.transaction():
                 self.connection.execute("SELECT pg_advisory_xact_lock(5743201901)")
-                self.connection.execute("""
-            CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
-            CREATE EXTENSION IF NOT EXISTS pgcrypto;
-            CREATE TABLE IF NOT EXISTS courses (
-                id TEXT PRIMARY KEY,
-                code TEXT NOT NULL,
-                name TEXT NOT NULL,
-                term TEXT NOT NULL,
-                description TEXT NOT NULL DEFAULT '',
-                color TEXT NOT NULL DEFAULT 'green',
-                enrolment_token TEXT UNIQUE,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            DO $$ BEGIN
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'courses'::regclass AND attname = 'enrolment_token'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE courses ADD COLUMN enrolment_token TEXT;
-                END IF;
-            END $$;
-            UPDATE courses
-            SET enrolment_token = REPLACE(gen_random_uuid()::text, '-', '')
-            WHERE enrolment_token IS NULL;
-
-            CREATE TABLE IF NOT EXISTS students (
-                id TEXT PRIMARY KEY,
-                student_id TEXT NOT NULL UNIQUE,
-                name TEXT NOT NULL,
-                email TEXT NOT NULL UNIQUE,
-                password_hash TEXT NOT NULL,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE UNIQUE INDEX IF NOT EXISTS students_email_lower_idx
-                ON students(LOWER(email));
-
-            CREATE TABLE IF NOT EXISTS student_enrolments (
-                student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-                course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
-                enrolled_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                PRIMARY KEY (student_id, course_id)
-            );
-            CREATE INDEX IF NOT EXISTS student_enrolments_course_idx
-                ON student_enrolments(course_id);
-
-            CREATE TABLE IF NOT EXISTS student_sessions (
-                id TEXT PRIMARY KEY,
-                student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-                token_hash TEXT NOT NULL UNIQUE,
-                expires_at TIMESTAMPTZ NOT NULL,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE INDEX IF NOT EXISTS student_sessions_student_idx
-                ON student_sessions(student_id);
-            CREATE INDEX IF NOT EXISTS student_sessions_expiry_idx
-                ON student_sessions(expires_at);
-
-            CREATE TABLE IF NOT EXISTS instructors (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                email TEXT NOT NULL UNIQUE,
-                password_hash TEXT NOT NULL,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE UNIQUE INDEX IF NOT EXISTS instructors_email_lower_idx
-                ON instructors(LOWER(email));
-
-            CREATE TABLE IF NOT EXISTS instructor_sessions (
-                id TEXT PRIMARY KEY,
-                instructor_id TEXT NOT NULL REFERENCES instructors(id) ON DELETE CASCADE,
-                token_hash TEXT NOT NULL UNIQUE,
-                expires_at TIMESTAMPTZ NOT NULL,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE INDEX IF NOT EXISTS instructor_sessions_instructor_idx
-                ON instructor_sessions(instructor_id);
-            CREATE INDEX IF NOT EXISTS instructor_sessions_expiry_idx
-                ON instructor_sessions(expires_at);
-
-            CREATE TABLE IF NOT EXISTS course_instructors (
-                course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
-                instructor_id TEXT NOT NULL REFERENCES instructors(id) ON DELETE CASCADE,
-                added_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                PRIMARY KEY (course_id, instructor_id)
-            );
-            CREATE INDEX IF NOT EXISTS course_instructors_instructor_idx
-                ON course_instructors(instructor_id);
-            DO $$ BEGIN
-                IF EXISTS (SELECT 1 FROM pg_constraint
-                    WHERE conrelid = 'courses'::regclass AND conname = 'courses_code_term_key') THEN
-                    ALTER TABLE courses DROP CONSTRAINT courses_code_term_key;
-                END IF;
-            END $$;
-
-            -- Courses with no instructor (made before instructor accounts existed, or on an
-            -- older branch) go to a default development instructor. Its login is
-            -- instructor@synapse.local with the password "synapse" (see README).
-            INSERT INTO instructors (id, name, email, password_hash)
-            SELECT REPLACE(gen_random_uuid()::text, '-', ''), 'Default instructor',
-                   'instructor@synapse.local',
-                   'scrypt$16384$8$1$BXqJQbjsjfAiTmc_4-MamQ$iAibiT0MEkdfPhqGi4-rpOyA8TCK6LZ6U1Z0Kblpo1zrseocxfxYf2xyYSm20PMJg-VrWpITjkbKIYoz9k4tdg'
-            WHERE EXISTS (
-                SELECT 1 FROM courses c
-                WHERE NOT EXISTS (SELECT 1 FROM course_instructors ci WHERE ci.course_id = c.id)
-            )
-            ON CONFLICT DO NOTHING;
-            INSERT INTO course_instructors (course_id, instructor_id)
-            SELECT c.id, i.id
-            FROM courses c
-            JOIN instructors i ON LOWER(i.email) = 'instructor@synapse.local'
-            WHERE NOT EXISTS (SELECT 1 FROM course_instructors ci WHERE ci.course_id = c.id);
-
-            CREATE TABLE IF NOT EXISTS documents (
-                id TEXT PRIMARY KEY,
-                course TEXT NOT NULL,
-                source_key TEXT NOT NULL,
-                active_run_id TEXT,
-                UNIQUE(course, source_key)
-            );
-            CREATE TABLE IF NOT EXISTS runs (
-                id TEXT PRIMARY KEY,
-                document_id TEXT NOT NULL REFERENCES documents(id),
-                revision INTEGER NOT NULL,
-                fingerprint TEXT NOT NULL,
-                status TEXT NOT NULL,
-                created_at TIMESTAMPTZ NOT NULL,
-                metadata JSONB NOT NULL,
-                options JSONB NOT NULL,
-                sha256 TEXT NOT NULL,
-                filename TEXT NOT NULL,
-                error TEXT,
-                extraction JSONB,
-                original BYTEA,
-                UNIQUE(document_id, revision)
-            );
-            CREATE TABLE IF NOT EXISTS chunks (
-                id TEXT PRIMARY KEY,
-                run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
-                ordinal INTEGER NOT NULL,
-                text TEXT NOT NULL,
-                sources JSONB NOT NULL,
-                embedding_model TEXT NOT NULL,
-                embedding public.vector(1536) NOT NULL,
-                UNIQUE(run_id, ordinal)
-            );
-            CREATE TABLE IF NOT EXISTS question_sets (
-                id TEXT PRIMARY KEY,
-                course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
-                week INTEGER NOT NULL,
-                difficulty TEXT NOT NULL,
-                format TEXT NOT NULL,
-                status TEXT NOT NULL DEFAULT 'draft',
-                model TEXT NOT NULL,
-                questions JSONB NOT NULL,
-                sources JSONB NOT NULL,
-                source_count INTEGER NOT NULL,
-                share_token TEXT UNIQUE,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE INDEX IF NOT EXISTS question_sets_course_idx ON question_sets(course_id);
-            DO $$ BEGIN
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'question_sets'::regclass AND attname = 'generated_questions'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE question_sets ADD COLUMN generated_questions JSONB;
-                END IF;
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'question_sets'::regclass AND attname = 'prompt_version'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE question_sets ADD COLUMN prompt_version TEXT;
-                END IF;
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'question_sets'::regclass AND attname = 'blocked_questions'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE question_sets
-                        ADD COLUMN blocked_questions JSONB NOT NULL DEFAULT '[]';
-                END IF;
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'question_sets'::regclass AND attname = 'reinforcement_sources'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE question_sets
-                        ADD COLUMN reinforcement_sources JSONB NOT NULL DEFAULT '[]';
-                END IF;
-                -- Sets published before these columns existed keep NULL, so no date is made up.
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'question_sets'::regclass AND attname = 'published_at'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE question_sets ADD COLUMN published_at TIMESTAMPTZ;
-                END IF;
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'question_sets'::regclass AND attname = 'closed_at'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE question_sets ADD COLUMN closed_at TIMESTAMPTZ;
-                END IF;
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'question_sets'::regclass AND attname = 'instructions'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE question_sets ADD COLUMN instructions TEXT NOT NULL DEFAULT '';
-                END IF;
-            END $$;
-            -- One row per option. Kept apart from question_sets.questions because students must
-            -- never receive it.
-            CREATE TABLE IF NOT EXISTS option_analysis (
-                question_set_id TEXT NOT NULL REFERENCES question_sets(id) ON DELETE CASCADE,
-                question_id TEXT NOT NULL,
-                option_index INTEGER NOT NULL,
-                is_correct BOOLEAN NOT NULL,
-                -- the current wording; NULL means "no clear misconception"
-                statement TEXT,
-                reasoning TEXT,
-                why_wrong TEXT,              -- wrong options only; instructors only
-                applies_when TEXT NOT NULL,  -- selected (wrong option), left_out (missed correct)
-                -- what the AI proposed after the fit check, never changed
-                proposed_statement TEXT,
-                proposed_reasoning TEXT,
-                model TEXT,
-                prompt_version TEXT,
-                writer_quote JSONB,          -- quote, source id, slide location; verified only
-                slide_verdict TEXT NOT NULL DEFAULT 'not_checked',
-                    -- says_wrong, implies_wrong, not_covered, supports,
-                    -- not_checked (sample rows and edited questions)
-                check_detail JSONB,          -- quote, source id, slide location, verified
-                -- the instructor's decisions
-                review_status TEXT NOT NULL DEFAULT 'proposed',
-                    -- proposed, edited, rejected
-                reviewed_by TEXT REFERENCES instructors(id) ON DELETE SET NULL,
-                reviewed_at TIMESTAMPTZ,
-                PRIMARY KEY (question_set_id, question_id, option_index)
-            );
-            CREATE TABLE IF NOT EXISTS question_responses (
-                id TEXT PRIMARY KEY,
-                question_set_id TEXT NOT NULL REFERENCES question_sets(id) ON DELETE CASCADE,
-                student_id TEXT REFERENCES students(id) ON DELETE CASCADE,
-                answers JSONB NOT NULL,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            DO $$ BEGIN
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'question_responses'::regclass AND attname = 'student_id'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE question_responses ADD COLUMN student_id TEXT;
-                END IF;
-                IF NOT EXISTS (SELECT 1 FROM pg_constraint
-                    WHERE conrelid = 'question_responses'::regclass
-                      AND conname = 'question_responses_student_id_fkey') THEN
-                    ALTER TABLE question_responses
-                        ADD CONSTRAINT question_responses_student_id_fkey
-                        FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE;
-                END IF;
-            END $$;
-            CREATE INDEX IF NOT EXISTS question_responses_student_idx
-                ON question_responses(student_id);
-            CREATE INDEX IF NOT EXISTS question_responses_set_idx
-                ON question_responses(question_set_id);
-            CREATE UNIQUE INDEX IF NOT EXISTS question_responses_student_set_unique
-                ON question_responses(student_id, question_set_id)
-                WHERE student_id IS NOT NULL;
-            CREATE TABLE IF NOT EXISTS insight_generation_jobs (
-                id TEXT PRIMARY KEY,
-                course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
-                week INTEGER NOT NULL,
-                status TEXT NOT NULL DEFAULT 'queued',
-                model TEXT NOT NULL,
-                error TEXT,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                started_at TIMESTAMPTZ,
-                completed_at TIMESTAMPTZ
-            );
-            CREATE UNIQUE INDEX IF NOT EXISTS insight_generation_active_idx
-                ON insight_generation_jobs(course_id, week)
-                WHERE status IN ('queued', 'running');
-            CREATE INDEX IF NOT EXISTS insight_generation_jobs_course_idx
-                ON insight_generation_jobs(course_id, week, created_at DESC);
-
-            CREATE TABLE IF NOT EXISTS student_insights (
-                student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-                course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
-                week INTEGER NOT NULL,
-                insights JSONB NOT NULL,
-                status TEXT NOT NULL DEFAULT 'completed',
-                model TEXT NOT NULL,
-                error TEXT,
-                generated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                PRIMARY KEY (student_id, course_id, week)
-            );
-            CREATE INDEX IF NOT EXISTS student_insights_course_idx
-                ON student_insights(course_id, week, status);
-            CREATE TABLE IF NOT EXISTS class_insights (
-                course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
-                week INTEGER NOT NULL,
-                status TEXT NOT NULL DEFAULT 'queued',
-                model TEXT NOT NULL,
-                numbers JSONB,
-                draft JSONB,
-                review JSONB,
-                report JSONB,
-                error TEXT,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                started_at TIMESTAMPTZ,
-                completed_at TIMESTAMPTZ,
-                PRIMARY KEY (course_id, week)
-            );
-            DO $$ BEGIN
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'class_insights'::regclass AND attname = 'generated_at'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE class_insights ADD COLUMN generated_at TIMESTAMPTZ;
-                END IF;
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'class_insights'::regclass AND attname = 'out_of_date'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE class_insights
-                        ADD COLUMN out_of_date BOOLEAN NOT NULL DEFAULT FALSE;
-                END IF;
-            END $$;
-            CREATE TABLE IF NOT EXISTS quiz_schedules (
-                id TEXT PRIMARY KEY,
-                course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
-                week INTEGER NOT NULL,
-                count INTEGER NOT NULL,
-                difficulty TEXT NOT NULL,
-                format TEXT NOT NULL,
-                run_at TIMESTAMPTZ NOT NULL,
-                status TEXT NOT NULL DEFAULT 'scheduled',
-                error TEXT,
-                question_set_id TEXT REFERENCES question_sets(id) ON DELETE SET NULL
-            );
-            CREATE INDEX IF NOT EXISTS quiz_schedules_course_idx ON quiz_schedules(course_id);
-            CREATE INDEX IF NOT EXISTS quiz_schedules_due_idx ON quiz_schedules(run_at)
-                WHERE status IN ('scheduled', 'running');
-            DO $$ BEGIN
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'quiz_schedules'::regclass AND attname = 'instructions'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE quiz_schedules ADD COLUMN instructions TEXT NOT NULL DEFAULT '';
-                END IF;
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'quiz_schedules'::regclass AND attname = 'reinforcement_weeks'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE quiz_schedules
-                        ADD COLUMN reinforcement_weeks JSONB NOT NULL DEFAULT '[]';
-                END IF;
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'quiz_schedules'::regclass AND attname = 'reinforcement_count'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE quiz_schedules
-                        ADD COLUMN reinforcement_count INTEGER NOT NULL DEFAULT 0;
-                END IF;
-                IF NOT EXISTS (SELECT 1 FROM pg_attribute
-                    WHERE attrelid = 'quiz_schedules'::regclass
-                      AND attname = 'reinforcement_insight_count'
-                      AND NOT attisdropped) THEN
-                    ALTER TABLE quiz_schedules
-                        ADD COLUMN reinforcement_insight_count INTEGER NOT NULL DEFAULT 0;
-                END IF;
-            END $$;
-        """)
+                self.connection.execute(SCHEMA_SQL)
         except Exception:
             self.connection.close()
             raise
@@ -394,8 +282,6 @@ class Store:
         ).fetchone()
         if row is None:
             raise ValueError(f"Unknown run: {run_id}")
-        if row["original"] is None:
-            raise ValueError("This older run has no database original. Re-ingest the source file.")
         return bytes(row["original"])
 
     def get_run(self, run_id: str) -> dict:

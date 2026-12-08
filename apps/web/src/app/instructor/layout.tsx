@@ -4,7 +4,7 @@ import { UploadQueueProvider } from "@/components/instructor/upload-queue";
 
 export const metadata: Metadata = {
   title: "Instructor",
-  description: "Synapse instructor workspace",
+  description: "EduCatalyst instructor workspace",
 };
 
 export default function InstructorLayout({

@@ -104,7 +104,7 @@ export function PlainShell({ children, header }: { children: React.ReactNode; he
       {header}
       <main id="main" className="student-shell">{children}</main>
       <footer className="app-footer">
-        <span>Synapse &copy; 2026</span>
+        <span>EduCatalyst &copy; 2026</span>
       </footer>
     </div>
   );
