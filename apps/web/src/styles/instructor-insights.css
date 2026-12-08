@@ -1,0 +1,535 @@
+/* Class insights. Classes start with ci-. The number tiles and fills come from instructor-results.css. */
+
+.ci-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.ci-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ci-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ci-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-primary-hover);
+}
+.ci-label.is-ai {
+  color: var(--color-amber-ink);
+}
+.ci-banner {
+  align-items: center;
+  margin-bottom: 16px;
+}
+.ci-banner .button {
+  flex: none;
+}
+.ci-dimmed {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Report statuses under the header. */
+.ci-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: -8px 0 20px;
+}
+.ci-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-height: 44px;
+  padding: 6px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+}
+.ci-status-name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.ci-status-meta {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.ci-summary {
+  padding: 18px 22px;
+  border-top: 1px solid #f0e2bd;
+  background: #fffcf4;
+}
+.ci-summary > p:last-child {
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+/* Two columns on wide screens: the report, then how the week compares. */
+.ci-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 24px;
+}
+.ci-main,
+.ci-aside {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.ci-section {
+  display: grid;
+  gap: 14px;
+}
+.ci-heading {
+  font-size: var(--text-lg);
+}
+.ci-section-lead {
+  color: var(--color-muted);
+  line-height: 1.6;
+}
+.ci-nothing {
+  padding: 20px;
+  text-align: center;
+  color: var(--color-muted);
+  background: #fbfcfb;
+  border: 1.5px dashed #c3cfc8;
+  border-radius: var(--radius-lg);
+}
+
+/* Insight cards. */
+.ci-card {
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px;
+}
+.ci-card.is-check {
+  background: #fffdf7;
+  border: 1.5px dashed #e3c47e;
+  box-shadow: none;
+}
+.ci-card-flag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-warning-ink);
+}
+.ci-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+.ci-card-head h3 {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.ci-basis {
+  white-space: normal;
+  flex-shrink: 0;
+  max-width: 50%;
+}
+.ci-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.ci-qchip,
+.ci-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 7px;
+  background: var(--color-surface);
+  font-size: var(--text-xs);
+  color: var(--color-ink);
+}
+.ci-qchip:hover {
+  border-color: var(--color-primary);
+}
+.ci-qchip svg {
+  color: var(--color-muted);
+}
+.ci-origin {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.ci-card-reason {
+  color: var(--color-ink);
+  line-height: 1.6;
+}
+.ci-pickup {
+  padding: 14px 16px;
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0 10px 10px 0;
+  background: var(--color-primary-tint);
+  line-height: 1.6;
+}
+.ci-covered {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 3px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 7px;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.ci-covered svg {
+  flex: none;
+}
+.ci-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-primary);
+  cursor: pointer;
+  list-style: none;
+}
+.ci-more > summary::-webkit-details-marker {
+  display: none;
+}
+.ci-more > summary svg {
+  transition: transform 0.15s;
+}
+.ci-more[open] > summary svg {
+  transform: rotate(90deg);
+}
+.ci-more-body {
+  display: grid;
+  gap: 14px;
+  padding-top: 8px;
+  line-height: 1.6;
+}
+.ci-question {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--color-canvas);
+}
+.ci-question-prompt {
+  font-weight: 500;
+}
+.ci-options {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ci-options li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(90px, 30%) 64px;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: var(--text-sm);
+}
+.ci-option-text {
+  line-height: 1.5;
+}
+.ci-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+  border-radius: 5px;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  font-size: 11px;
+}
+.ci-letter.is-correct {
+  background: var(--color-correct);
+  color: white;
+  box-shadow: none;
+}
+.ci-count {
+  text-align: right;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ci-misconception {
+  grid-column: 1 / -1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--color-amber-tint);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.ci-misconception-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 2px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-amber-ink);
+}
+.ci-notes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ci-notes li {
+  display: flex;
+  gap: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--color-line);
+  font-style: italic;
+  color: var(--color-ink);
+}
+.ci-notes svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--color-muted);
+}
+
+/* Bars: green for correct, red for wrong, neutral for class totals. */
+.ci-track {
+  display: block;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--color-line-soft);
+  overflow: hidden;
+}
+.ci-track > span {
+  display: block;
+  height: 100%;
+  background: #8fb5a5;
+}
+.ci-track.is-right > span {
+  background: var(--color-correct);
+}
+.ci-track.is-wrong > span {
+  background: var(--color-wrong);
+}
+
+/* Side panels and the questions table. */
+.ci-panel {
+  display: grid;
+  gap: 8px;
+  padding: 18px 20px;
+}
+.ci-panel-title {
+  font-size: var(--text-md);
+}
+.ci-foot {
+  margin-top: 4px;
+}
+.ci-rows {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ci-row-top {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-sm);
+}
+.ci-row-top b {
+  font-weight: 600;
+}
+.ci-row-top > :last-child {
+  text-align: right;
+}
+.ci-spread-row {
+  grid-template-columns: 70px minmax(0, 1fr) 84px;
+}
+.ci-rows li.is-current .ci-row-top b {
+  font-weight: 800;
+}
+.ci-rows li.is-current .ci-track > span {
+  background: var(--color-primary);
+}
+.ci-table {
+  overflow-x: auto;
+  margin: 4px -4px 0;
+}
+.ci-table table {
+  width: 100%;
+  /* Scrolls sideways on phones rather than squeezing the concept column. */
+  min-width: 540px;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.ci-table th,
+.ci-table td {
+  padding: 9px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-line-soft);
+  vertical-align: top;
+}
+.ci-table thead th {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-muted);
+  white-space: nowrap;
+  border-bottom-color: var(--color-line);
+}
+.ci-more-button {
+  justify-self: start;
+}
+
+/* Reinforcement performance. */
+.ci-reinforcement {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.ci-reinforcement-card {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+}
+.ci-reinforcement-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ci-reinforcement-top h3 {
+  font-size: var(--text-base);
+}
+.ci-reinforcement-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ci-reinforcement-flags span {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--color-line-soft);
+  font-size: var(--text-xs);
+}
+.ci-reinforcement-card ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.ci-reinforcement-card li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+/* Create insights dialog. */
+.ci-dialog {
+  display: grid;
+  gap: 16px;
+}
+.ci-choices {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ci-choices legend {
+  margin-bottom: 8px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.ci-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.ci-choice:has(input:checked) {
+  border-color: var(--color-primary);
+  background: #f5faf7;
+}
+.ci-choice.is-disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.ci-choice input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex: none;
+  accent-color: var(--color-primary);
+}
+.ci-choice > span {
+  display: grid;
+  gap: 2px;
+}
+.ci-choice-help {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 1000px) {
+  .ci-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .ci-statuses {
+    display: grid;
+    margin-top: -4px;
+  }
+  .ci-card {
+    padding: 16px;
+  }
+  .ci-card-head {
+    flex-direction: column;
+  }
+  .ci-basis {
+    max-width: none;
+  }
+  .ci-options li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ci-options .ci-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .ci-options .ci-count {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .ci-banner {
+    flex-wrap: wrap;
+  }
+  .ci-panel {
+    padding: 16px;
+  }
+}

@@ -1,0 +1,150 @@
+{
+ "1": {
+  "model": "gpt-5.6-terra",
+  "report": {
+   "summary": "The week went strongly: 89% correct overall, with no question below half correct. The small numbers of errors on sparsity and RNN parallelisation do not stand out as broad issues in this otherwise strong week. As a rough guide only, this week\u2019s result was higher than those in the later recorded weeks, though the differing question mixes limit comparison.",
+   "cards": []
+  }
+ },
+ "2": {
+  "model": "gpt-5.6-terra",
+  "report": {
+   "summary": "Results suggest that difficulty was concentrated in the attention terminology questions rather than spread across the week: one question was under half correct, and the paired cross-attention/self-attention items drew nearly even splits. Top-P sampling and query/key/value also appear worth revisiting, while greedy decoding, the seq2seq bottleneck and benefits of attention were comparatively secure. As a rough guide only, this week\u2019s 68% correct was lower than Week 1\u2019s 89% and sits below the later weeks shown, although the checkpoints differ in mix and difficulty.",
+   "cards": [
+    {
+     "title": "Students may be reversing self-attention and cross-attention when \u201cacross\u201d is used informally.",
+     "question_ids": [
+      "f2e2b950611c599d91890dfde00d47ee",
+      "65e19c7de0255ef881d51a8943879e8b"
+     ],
+     "wrong_options": [
+      {
+       "question_id": "f2e2b950611c599d91890dfde00d47ee",
+       "option_index": 0
+      },
+      {
+       "question_id": "65e19c7de0255ef881d51a8943879e8b",
+       "option_index": 0
+      }
+     ],
+     "basis": "notes_and_wording",
+     "reason": "The phrase \u201cattending to its own sentence pair\u201d may have made \u201cSelf-attention\u201d seem apt when the decoder was looking at encoder states, while \u201cattends across the sentence\u201d may have made \u201cCross-attention\u201d seem apt for links within one sentence. Notes explicitly describe both of these lines of thought.",
+     "reasoning": "I think the mirrored pattern is notable: 13 students selected \u201cSelf-attention\u201d for the decoder-to-encoder question, while 12 selected \u201cCross-attention, because the model attends across the sentence\u201d for the within-sentence question. The lecture wording distinguishes decoder states looking at encoder states from states looking within the same set, and the notes refer to \u201cits own sentence pair\u201d, \u201conly inside the decoder\u201d, and going \u201cacross the sentence\u201d. I cannot confirm whether students were responding mainly to the labels or to the source/target distinction.",
+     "note_ids": [
+      "n3",
+      "n4",
+      "n5"
+     ],
+     "pick_up": "Revisit the source/target distinction in cross-attention and the same-sequence scope of self-attention.",
+     "source_ids": [
+      "w2s5"
+     ]
+    },
+    {
+     "title": "Top-P sampling may be being conflated with top-K sampling.",
+     "question_ids": [
+      "72c8c2b09d895d428def629f35c97455"
+     ],
+     "wrong_options": [
+      {
+       "question_id": "72c8c2b09d895d428def629f35c97455",
+       "option_index": 0
+      }
+     ],
+     "basis": "notes_and_wording",
+     "reason": "\u201cThe 80 most likely tokens\u201d may have appealed by treating p = 0.8 as a fixed token count, echoing the top-K wording, rather than as the combined-probability threshold in the correct option. One note explicitly says that top-K and top-P blur together.",
+     "reasoning": "I think the six selections of \u201cThe 80 most likely tokens\u201d point to the numeral 80 being read as a number of tokens rather than a cumulative probability threshold. This aligns with the note saying \u201cTop-K and top-P blur together for me\u201d and with the lecture\u2019s contrast between k most likely words and the smallest set whose probability reaches P. I cannot tell whether the other two wrong responses reflect the same confusion.",
+     "note_ids": [
+      "n1"
+     ],
+     "pick_up": "Revisit the contrast between a fixed top-K set and a cumulative-probability top-P set.",
+     "source_ids": [
+      "w2s2"
+     ]
+    },
+    {
+     "title": "Some students may be swapping the roles of keys and values in attention.",
+     "question_ids": [
+      "e03fdd71b2f75ab08d8bf12fe5123ace"
+     ],
+     "wrong_options": [
+      {
+       "question_id": "e03fdd71b2f75ab08d8bf12fe5123ace",
+       "option_index": 1
+      }
+     ],
+     "basis": "notes_and_wording",
+     "reason": "\u201cKey\u201d may have appealed because it is associated with relevance, but the question asks for the vector carrying the information after relevance has been computed; the lecture assigns that role to the value. A note explicitly says that K and V were mixed up.",
+     "reasoning": "I think the eight selections of \u201cKey\u201d are specifically consistent with conflating relevance with the information that is aggregated. The question\u2019s phrase \u201conce relevance is computed\u201d and the lecture\u2019s separate descriptions of key and value make this distinction central, while the note says \u201cMixed up what K and V each do\u201d. I cannot confirm whether students also mixed up the query role.",
+     "note_ids": [
+      "n6"
+     ],
+     "pick_up": "Revisit the separate roles of keys and values in relevance and aggregation.",
+     "source_ids": [
+      "w2s6"
+     ]
+    }
+   ]
+  }
+ },
+ "3": {
+  "model": "gpt-5.6-terra",
+  "report": {
+   "summary": "Results suggest that difficulty was concentrated in masked self-attention rather than spread across the checkpoint: the other four questions were answered correctly by clear majorities. As fewer than half of enrolled students responded, these results may not represent the class. As a rough guide only, this week\u2019s 72% was close to Weeks 2, 4 and 5, though the questions and response levels differed.",
+   "cards": [
+    {
+     "title": "Masked self-attention was the main point of difficulty.",
+     "question_ids": [
+      "2a253783a7bd52b191d9eac1a123cc22"
+     ],
+     "wrong_options": [
+      {
+       "question_id": "2a253783a7bd52b191d9eac1a123cc22",
+       "option_index": 0
+      },
+      {
+       "question_id": "2a253783a7bd52b191d9eac1a123cc22",
+       "option_index": 1
+      },
+      {
+       "question_id": "2a253783a7bd52b191d9eac1a123cc22",
+       "option_index": 3
+      }
+     ],
+     "basis": "cant_tell",
+     "reason": null,
+     "reasoning": "I think this question stands out because 42% selected the marked answer, while seven students selected wrong options, with responses split across all three. I looked at the option wording, the lecture statement that future positions receive zero attention probability, and the note saying the student guessed; none identifies a specific reason for the spread of wrong selections.",
+     "note_ids": [
+      "n1"
+     ],
+     "pick_up": null,
+     "source_ids": [
+      "w3s4"
+     ]
+    },
+    {
+     "title": "Some students may have reversed the decoder and encoder roles in cross-attention.",
+     "question_ids": [
+      "a42ce2acfbca5a9c8105af480133f921"
+     ],
+     "wrong_options": [
+      {
+       "question_id": "a42ce2acfbca5a9c8105af480133f921",
+       "option_index": 0
+      }
+     ],
+     "basis": "notes_and_wording",
+     "reason": "The wrong option reverses the stated allocation of Q versus K and V, and one student wrote, \u201cThought the encoder asks the question.\u201d",
+     "reasoning": "I think the four selections of \u201cQ from the encoder; K and V from the decoder\u201d may reflect a reversal of the two sides, rather than a choice of either all-decoder or all-encoder inputs. This aligns with the note that the encoder \u201casks the question\u201d, but I cannot confirm that this explanation applies to every student who chose the option.",
+     "note_ids": [
+      "n2"
+     ],
+     "pick_up": "Revisit the decoder-versus-encoder origins of Q, K and V in cross-attention.",
+     "source_ids": [
+      "w3s5"
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "synapse"
+version = "0.1.0"
+description = "Traceable course material ingestion for Synapse"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.34,<1",
+  "psycopg[binary]>=3.2,<4",
+  "markdown-it-py>=3,<5",
+  "Pillow>=11,<13",
+  "pypdf>=6,<7",
+  "pypdfium2>=4.30,<6",
+  "openai>=2,<3",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.12,<1", "reportlab>=4,<5", "httpx>=0.28,<1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

@@ -1,0 +1,7 @@
+"use client";
+
+import { ErrorScreen } from "@/components/auth/status-screen";
+
+export default function AppError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  return <ErrorScreen error={error} retry={retry} home="/" homeLabel="Go to the home page" />;
+}
